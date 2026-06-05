@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraTask // Gestor de Tareas Futurista</title>
+    <meta name="description" content="Un gestor de tareas ultra-moderno e interactivo con diseño Glassmorphism, estadísticas en tiempo real y persistencia local.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="stars-overlay"></div>
+    <div class="glow-orb glow-1"></div>
+    <div class="glow-orb glow-2"></div>
+
+    <!-- Status Connection Bar -->
+    <div id="connection-bar" class="connection-bar local-mode">
+        <i data-lucide="cloud-off" class="conn-icon"></i>
+        <span id="connection-status-text">Modo Local (Conectar con Supabase para sincronizar en la nube)</span>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i data-lucide="sparkles"></i>
+                </div>
+                <div>
+                    <h1>AuraTask</h1>
+                    <p class="subtitle">Productividad Inteligente</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-icon" aria-label="Cambiar tema">
+                    <i data-lucide="sun" class="sun-icon"></i>
+                    <i data-lucide="moon" class="moon-icon"></i>
+                </button>
+                <button id="btn-logout" class="btn-icon" aria-label="Cerrar Sesión" style="display: none;">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Left Panel: Stats and Filters -->
+            <aside class="sidebar-panel">
+                <!-- Circular Stats Widget -->
+                <div class="glass-card widget-stats">
+                    <h3>Tu Progreso</h3>
+                    <div class="progress-container">
+                        <svg class="progress-svg" viewBox="0 0 100 100">
+                            <circle class="progress-bg" cx="50" cy="50" r="40"></circle>
+                            <circle id="progress-bar" class="progress-fill" cx="50" cy="50" r="40"></circle>
+                        </svg>
+                        <div class="progress-text">
+                            <span id="progress-percent">0%</span>
+                            <small>Completado</small>
+                        </div>
+                    </div>
+                    <div class="counters-grid">
+                        <div class="counter-item">
+                            <span id="count-total" class="counter-num">0</span>
+                            <span class="counter-label">Creadas</span>
+                        </div>
+                        <div class="counter-item">
+                            <span id="count-completed" class="counter-num">0</span>
+                            <span class="counter-label">Completas</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters Widget -->
+                <div class="glass-card widget-filters">
+                    <h3>Filtros y Búsqueda</h3>
+                    <div class="search-box">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Buscar tareas...">
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Estado y Agenda</label>
+                        <div class="tabs-buttons">
+                            <button class="btn-tab active" data-filter="all">Todas</button>
+                            <button class="btn-tab" data-filter="today">Hoy 📅</button>
+                            <button class="btn-tab" data-filter="pending">Pendientes</button>
+                            <button class="btn-tab" data-filter="completed">Completas</button>
+                            <button class="btn-tab" data-filter="shared">Compartidas 👥</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Prioridad</label>
+                        <select id="filter-priority" class="form-select">
+                            <option value="all">Todas las prioridades</option>
+                            <option value="high">Alta</option>
+                            <option value="medium">Media</option>
+                            <option value="low">Baja</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Categoría</label>
+                        <select id="filter-category" class="form-select">
+                            <option value="all">Todas las categorías</option>
+                            <option value="work">Trabajo 💼</option>
+                            <option value="personal">Personal 🏠</option>
+                            <option value="studies">Estudios 📚</option>
+                            <option value="other">Otro ✨</option>
+                        </select>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Panel: Tasks Area -->
+            <section class="tasks-panel">
+                <!-- Add Task Form -->
+                <div class="glass-card form-card">
+                    <form id="task-form">
+                        <div class="form-row-main">
+                            <input type="text" id="task-input" placeholder="¿Qué tienes planeado hacer hoy?..." required autocomplete="off">
+                            <button type="submit" class="btn-primary">
+                                <i data-lucide="plus"></i>
+                                <span>Añadir</span>
+                            </button>
+                        </div>
+                        <div class="form-row-sub">
+                            <div class="select-wrapper">
+                                <i data-lucide="tag"></i>
+                                <select id="task-category" class="form-select-sub">
+                                    <option value="work">Trabajo 💼</option>
+                                    <option value="personal" selected>Personal 🏠</option>
+                                    <option value="studies">Estudios 📚</option>
+                                    <option value="other">Otro ✨</option>
+                                </select>
+                            </div>
+
+                            <div class="select-wrapper">
+                                <i data-lucide="zap"></i>
+                                <select id="task-priority" class="form-select-sub">
+                                    <option value="high">Prioridad Alta 🔥</option>
+                                    <option value="medium" selected>Prioridad Media ⚡</option>
+                                    <option value="low">Prioridad Baja ❄️</option>
+                                </select>
+                            </div>
+
+                            <div class="select-wrapper">
+                                <i data-lucide="calendar"></i>
+                                <input type="datetime-local" id="task-datetime" class="form-select-sub" title="Fecha y Hora Límite">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tasks Listing -->
+                <div class="tasks-container">
+                    <div class="tasks-header">
+                        <h2>Mis Tareas</h2>
+                        <button id="clear-completed" class="btn-text" style="display: none;">
+                            <i data-lucide="trash-2"></i>
+                            <span>Limpiar completadas</span>
+                        </button>
+                    </div>
+
+                    <!-- List -->
+                    <ul id="tasks-list" class="tasks-list">
+                        <!-- Dynamic items will go here -->
+                    </ul>
+
+                    <!-- Empty State -->
+                    <div id="empty-state" class="empty-state">
+                        <div class="empty-icon">
+                            <i data-lucide="inbox"></i>
+                        </div>
+                        <h3>¡Todo al día!</h3>
+                        <p>No tienes tareas en este filtro. Crea una nueva tarea o cambia tus filtros para ver más.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <p>&copy; 2026 AuraTask. Diseñado con pasión por Antigravity.</p>
+    </footer>
+
+    <!-- Share Modal Overlay -->
+    <div id="share-modal" class="auth-overlay" style="display: none;">
+        <div class="glass-card auth-card">
+            <div class="auth-header">
+                <div class="logo-icon-auth">
+                    <i data-lucide="users"></i>
+                </div>
+                <h2>Compartir Tarea</h2>
+                <p>Escribe el correo para compartir esta tarea de forma colaborativa.</p>
+            </div>
+            <form id="share-form" class="auth-form">
+                <input type="hidden" id="share-task-id">
+                <div class="input-group">
+                    <i data-lucide="mail"></i>
+                    <input type="email" id="share-email" placeholder="correo@ejemplo.com" required>
+                </div>
+                <div style="display: flex; gap: 1rem; width: 100%; margin-top: 1rem;">
+                    <button type="button" id="btn-share-cancel" class="btn-auth-submit" style="background: var(--surface-light); color: var(--text-main);">Cancelar</button>
+                    <button type="submit" id="btn-share-submit" class="btn-auth-submit" style="margin-top: 0;">
+                        <i data-lucide="send" id="share-submit-icon"></i>
+                        <span id="share-submit-text">Compartir</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Auth Modal Overlay -->
+    <div id="auth-modal" class="auth-overlay" style="display: none;">
+        <div class="glass-card auth-card">
+            <div class="auth-header">
+                <div class="logo-icon-auth">
+                    <i data-lucide="lock"></i>
+                </div>
+                <h2 id="auth-title">Iniciar Sesión</h2>
+                <p id="auth-subtitle">Ingresa a tu cuenta de AuraTask en la nube</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab-btn active">Ingresar</button>
+                <button id="tab-signup" class="auth-tab-btn">Registrarse</button>
+            </div>
+            
+            <form id="auth-form" class="auth-form">
+                <div class="input-group">
+                    <i data-lucide="mail"></i>
+                    <input type="email" id="auth-email" placeholder="Correo Electrónico" required>
+                </div>
+                <div class="input-group">
+                    <i data-lucide="lock"></i>
+                    <input type="password" id="auth-password" placeholder="Contraseña (mín. 6 caracteres)" required minlength="6">
+                </div>
+                <div id="auth-error-msg" class="auth-error-msg" style="display: none;">
+                    <!-- Error messages go here -->
+                </div>
+                <button type="submit" id="btn-auth-submit" class="btn-auth-submit">
+                    <i data-lucide="log-in" id="auth-submit-icon"></i>
+                    <span id="auth-submit-text">Ingresar</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Carga ordenada de dependencias externas antes de la lógica local -->
+    <!-- 1. Supabase CDN -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <!-- 2. Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 3. Archivo JavaScript Core -->
+    <script src="app.js" defer></script>
+</body>
+</html>
