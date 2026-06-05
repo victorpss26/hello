@@ -745,13 +745,8 @@ h1, h2, h3, h4 {
     border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
-/* Delete / Share / Action buttons inside list */
-.task-actions {
-    display: flex;
-    gap: 8px;
-}
-
-.btn-delete, .btn-share {
+/* Delete / Action buttons inside list */
+.btn-delete {
     background: transparent;
     border: none;
     color: var(--text-muted);
@@ -770,22 +765,9 @@ h1, h2, h3, h4 {
     transform: scale(1.1);
 }
 
-.btn-delete i, .btn-share i {
+.btn-delete i {
     width: 16px;
     height: 16px;
-}
-
-.btn-share:hover {
-    background: rgba(16, 185, 129, 0.15);
-    color: var(--accent);
-    transform: scale(1.1);
-}
-
-/* Shared Task Badge */
-.badge-shared {
-    background: rgba(59, 130, 246, 0.15);
-    color: #60a5fa;
-    border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
 /* Empty State Styling */
@@ -1079,25 +1061,11 @@ input[type="datetime-local"].form-select-sub {
     background: rgba(239, 68, 68, 0.1);
     color: #f87171;
     border: 1px solid rgba(239, 68, 68, 0.2);
-    padding: 12px 14px;
-}
-
-/* Toast Notifications */
-.toast-container {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    z-index: 9999;
-}
-
-.toast {
-    background: var(--glass-bg);
-    backdrop-filter: blur(14px);
-    border: 1px solid var(--primary);
-    color: var(--text-primary);
-    padding: 12px 20px;
+    padding: 10px 14px;
     border-radius: 10px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    text-align: center;
+}
+
 

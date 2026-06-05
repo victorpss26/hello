@@ -90,7 +90,6 @@
                             <button class="btn-tab" data-filter="today">Hoy 📅</button>
                             <button class="btn-tab" data-filter="pending">Pendientes</button>
                             <button class="btn-tab" data-filter="completed">Completas</button>
-                            <button class="btn-tab" data-filter="shared">Compartidas 👥</button>
                         </div>
                     </div>
 
@@ -190,33 +189,6 @@
         <p>&copy; 2026 AuraTask. Diseñado con pasión por Antigravity.</p>
     </footer>
 
-    <!-- Share Modal Overlay -->
-    <div id="share-modal" class="auth-overlay" style="display: none;">
-        <div class="glass-card auth-card">
-            <div class="auth-header">
-                <div class="logo-icon-auth">
-                    <i data-lucide="users"></i>
-                </div>
-                <h2>Compartir Tarea</h2>
-                <p>Escribe el correo para compartir esta tarea de forma colaborativa.</p>
-            </div>
-            <form id="share-form" class="auth-form">
-                <input type="hidden" id="share-task-id">
-                <div class="input-group">
-                    <i data-lucide="mail"></i>
-                    <input type="email" id="share-email" placeholder="correo@ejemplo.com" required>
-                </div>
-                <div style="display: flex; gap: 1rem; width: 100%; margin-top: 1rem;">
-                    <button type="button" id="btn-share-cancel" class="btn-auth-submit" style="background: var(--surface-light); color: var(--text-main);">Cancelar</button>
-                    <button type="submit" id="btn-share-submit" class="btn-auth-submit" style="margin-top: 0;">
-                        <i data-lucide="send" id="share-submit-icon"></i>
-                        <span id="share-submit-text">Compartir</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Auth Modal Overlay -->
     <div id="auth-modal" class="auth-overlay" style="display: none;">
         <div class="glass-card auth-card">
@@ -252,9 +224,6 @@
             </form>
         </div>
     </div>
-
-    <!-- Toast Notifications -->
-    <div id="toast-container" class="toast-container"></div>
 
     <!-- Carga ordenada de dependencias externas antes de la lógica local -->
     <!-- 1. Supabase CDN -->

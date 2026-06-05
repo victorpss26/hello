@@ -30,18 +30,6 @@ const connectionBar = document.getElementById('connection-bar');
 const connectionStatusText = document.getElementById('connection-status-text');
 const btnLogout = document.getElementById('btn-logout');
 
-// Realtime Channel
-let realtimeChannel = null;
-
-// Modal de Compartir
-const shareModal = document.getElementById('share-modal');
-const shareForm = document.getElementById('share-form');
-const shareEmail = document.getElementById('share-email');
-const shareTaskId = document.getElementById('share-task-id');
-const btnShareCancel = document.getElementById('btn-share-cancel');
-const shareErrorMsg = document.getElementById('share-error-msg');
-const shareSubmitText = document.getElementById('share-submit-text');
-
 // Modal de Autenticación
 const authModal = document.getElementById('auth-modal');
 const authForm = document.getElementById('auth-form');
@@ -140,7 +128,6 @@ function handleAuthStateChange(session) {
         `;
         
         loadTasks();
-        setupRealtime();
     } else {
         currentUser = null;
         btnLogout.style.display = "none";
@@ -224,49 +211,6 @@ async function handleLogout() {
     }
 }
 
-function showToast(message) {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.textContent = message;
-    container.appendChild(toast);
-    setTimeout(() => {
-        if (container.contains(toast)) {
-            toast.remove();
-        }
-    }, 3000);
-}
-
-function setupRealtime() {
-    if (!isCloudMode || !supabaseClient || !currentUser) return;
-    
-    if (realtimeChannel) {
-        supabaseClient.removeChannel(realtimeChannel);
-    }
-    
-    realtimeChannel = supabaseClient.channel('custom-all-channel')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'tasks' },
-        (payload) => {
-            if (payload.eventType === 'INSERT') showToast('📥 Nueva tarea recibida');
-            if (payload.eventType === 'UPDATE') showToast('🔄 Tarea actualizada');
-            if (payload.eventType === 'DELETE') showToast('🗑️ Tarea eliminada');
-            loadTasks();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'shared_tasks' },
-        (payload) => {
-            showToast('👥 Cambio en tareas compartidas');
-            loadTasks();
-        }
-      )
-      .subscribe();
-}
-
 function translateAuthError(message) {
     if (message.includes("Invalid login credentials")) {
         return "Credenciales incorrectas. Verifica tu correo y contraseña.";
@@ -284,38 +228,13 @@ function translateAuthError(message) {
 async function loadTasks() {
     if (isCloudMode && currentUser) {
         try {
-            // 1. Obtener tareas propias
-            const { data: myTasks, error: err1 } = await supabaseClient
+            const { data, error } = await supabaseClient
                 .from('tasks')
                 .select('*')
                 .eq('user_id', currentUser.id);
-            if (err1) throw err1;
-            
-            // 2. Obtener tareas compartidas conmigo (con bloque try/catch por si la tabla no existe aún)
-            let sharedTasks = [];
-            try {
-                const { data: sharedRelations, error: err2 } = await supabaseClient
-                    .from('shared_tasks')
-                    .select('task_id')
-                    .eq('shared_with_email', currentUser.email);
-                
-                if (!err2 && sharedRelations && sharedRelations.length > 0) {
-                    const taskIds = sharedRelations.map(r => r.task_id);
-                    const { data: sTasks, error: err3 } = await supabaseClient
-                        .from('tasks')
-                        .select('*')
-                        .in('id', taskIds);
-                    if (!err3 && sTasks) {
-                        sharedTasks = sTasks.map(t => ({...t, is_shared: true}));
-                    }
-                }
-            } catch (ignoredError) {
-                console.warn("Tabla shared_tasks no disponible o sin permisos.");
-            }
-            
-            let allTasks = [...(myTasks || []), ...sharedTasks];
-            // Deduplicar (por si acaso un mismo usuario tiene acceso varias veces a la misma tarea)
-            tasks = Array.from(new Map(allTasks.map(t => [t.id, t])).values());
+
+            if (error) throw error;
+            tasks = data || [];
             render();
         } catch (e) {
             console.error("Error cargando tareas de la nube, usando fallback temporal de memoria:", e);
@@ -392,12 +311,6 @@ function setupEventListeners() {
     tabLogin.addEventListener('click', () => switchAuthTab('login'));
     tabSignup.addEventListener('click', () => switchAuthTab('signup'));
     authForm.addEventListener('submit', handleAuthSubmit);
-
-    // Share Modal Events
-    btnShareCancel.addEventListener('click', () => {
-        shareModal.style.display = 'none';
-    });
-    shareForm.addEventListener('submit', handleShareSubmit);
 }
 
 // 9. Operaciones CRUD Básicas
@@ -516,46 +429,6 @@ async function clearCompletedTasks() {
     render();
 }
 
-window.openShareModal = function(id) {
-    shareTaskId.value = id;
-    shareEmail.value = '';
-    shareErrorMsg.style.display = 'none';
-    shareModal.style.display = 'flex';
-}
-
-async function handleShareSubmit(e) {
-    e.preventDefault();
-    shareErrorMsg.style.display = 'none';
-    const email = shareEmail.value.trim();
-    const taskId = shareTaskId.value;
-    
-    if (!email || !taskId || !currentUser) return;
-    if (email === currentUser.email) {
-        shareErrorMsg.textContent = "No puedes compartir la tarea contigo mismo.";
-        shareErrorMsg.style.display = 'block';
-        return;
-    }
-    
-    const originalBtnText = shareSubmitText.textContent;
-    shareSubmitText.textContent = "Compartiendo...";
-    
-    try {
-        const { error } = await supabaseClient
-            .from('shared_tasks')
-            .insert([{ task_id: taskId, shared_with_email: email }]);
-            
-        if (error) throw error;
-        
-        alert(`¡Tarea compartida exitosamente con ${email}!`);
-        shareModal.style.display = 'none';
-    } catch (err) {
-        shareErrorMsg.textContent = "Error al compartir: " + err.message;
-        shareErrorMsg.style.display = 'block';
-    } finally {
-        shareSubmitText.textContent = originalBtnText;
-    }
-}
-
 // 10. Formateadores y Ayudas Visuales
 function formatDueDate(dateString) {
     if (!dateString) return "";
@@ -618,8 +491,6 @@ function render() {
     const categoryVal = filterCategory.value;
 
     const filteredTasks = tasks.filter(task => {
-        if (activeFilter === 'shared' && !task.is_shared) return false;
-        if (activeFilter !== 'shared' && activeFilter !== 'all' && task.is_shared) return false;
         if (activeFilter === 'pending' && task.completed) return false;
         if (activeFilter === 'completed' && !task.completed) return false;
         if (activeFilter === 'today') {
@@ -685,26 +556,6 @@ function render() {
                 </span>
             ` : '';
 
-            const sharedBadge = task.is_shared ? `<span class="badge badge-shared">Compartida</span>` : '';
-            
-            let actionsHtml = `
-                <div class="task-actions">
-                    <button class="btn-share" onclick="openShareModal(${task.id})" title="Compartir tarea">
-                        <i data-lucide="users"></i>
-                    </button>
-                    <button class="btn-delete" onclick="deleteTask(${task.id})" title="Eliminar tarea">
-                        <i data-lucide="trash-2"></i>
-                    </button>
-                </div>
-            `;
-            if (task.is_shared) {
-                actionsHtml = `
-                    <div class="task-actions">
-                        <span style="font-size: 11px; color: var(--text-muted);">De otra cuenta</span>
-                    </div>
-                `;
-            }
-
             li.innerHTML = `
                 <div class="task-item-left">
                     <label class="checkbox-container">
@@ -714,14 +565,15 @@ function render() {
                     <div class="task-details-wrapper">
                         <span class="task-text">${escapeHTML(task.text)}</span>
                         <div class="task-tags">
-                            ${sharedBadge}
                             <span class="badge badge-cat-${task.category}">${categoryLabels[task.category] || task.category}</span>
                             <span class="badge badge-pri-${task.priority}">${priorityLabels[task.priority] || task.priority}</span>
                             ${dateBadge}
                         </div>
                     </div>
                 </div>
-                ${actionsHtml}
+                <button class="btn-delete" onclick="deleteTask(${task.id})" title="Eliminar tarea">
+                    <i data-lucide="trash-2"></i>
+                </button>
             `;
             tasksList.appendChild(li);
         });
